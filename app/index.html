@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1114">
+<title>Roomtone</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-view="library">
+<svg hidden>
+  <symbol id="i-play" viewBox="0 0 24 24"><path class="solid" d="M7 4.5v15l12.5-7.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path class="solid" d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path class="solid" d="M5 5v14l10-7zM16.5 5H19v14h-2.500z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path class="solid" d="M19 5v14L9 12zM5 5h2.500v14H5z"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.500c5 0 5 10 10.500 10h4M3 17h3.500c1.700 0 2.800-1.200 3.800-2.800M13.500 9.700C14.500 8.200 15.500 7 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l3.500 3.500L17 9M3.500 11V9.500a4 4 0 0 1 4-4h13M7 22l-3.500-3.500L7 15M20.500 13v1.500a4 4 0 0 1-4 4h-13"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v5h5M4.600 9A8 8 0 1 1 4 13"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path class="solid" d="M10.200 5a1.800 1.800 0 1 0 3.600 0 1.800 1.800 0 1 0-3.600 0M10.200 12a1.800 1.800 0 1 0 3.600 0 1.800 1.800 0 1 0-3.600 0M10.200 19a1.800 1.800 0 1 0 3.600 0 1.800 1.800 0 1 0-3.600 0"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20S3.500 15 3.500 8.800A4.600 4.600 0 0 1 12 6.300a4.600 4.600 0 0 1 8.500 2.500C20.500 15 12 20 12 20z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M4 10.500a6.500 6.500 0 1 0 13 0 6.500 6.500 0 1 0-13 0M15.500 15.500L20.500 20.500"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h10"/><path class="solid" d="M17 12.500v7l5-3.500z"/></symbol>
+  <symbol id="i-library" viewBox="0 0 24 24"><path d="M9 18V5.500L20 3.500V16M9 18a3 2.500 0 1 1-6 0 3 2.500 0 0 1 6 0M20 16a3 2.500 0 1 1-6 0 3 2.500 0 0 1 6 0"/></symbol>
+  <symbol id="i-studio" viewBox="0 0 24 24"><path d="M6 4v5M6 14v6M12 4v9M12 18v2M18 4v2M18 11v9M3.500 11.500h5M9.500 15.500h5M15.500 8.500h5"/></symbol>
+  <symbol id="i-room" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM8.500 9h7v6h-7zM3 4l5.500 5M21 4l-5.500 5M3 20l5.500-5M21 20l-5.500-5"/></symbol>
+  <symbol id="i-ambience" viewBox="0 0 24 24"><path d="M5 11a3 3 0 1 0 6 0 3 3 0 1 0-6 0M2.500 20c0-3 2.500-4.500 5.500-4.500s5.500 1.500 5.500 4.500M15 8.500a3.500 3.500 0 0 1 0 5M17.800 5.500a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-stats" viewBox="0 0 24 24"><path d="M4 20V13M9.300 20V5M14.600 20v-9M20 20V8"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M4 19.500h16"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11H9"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a5.500 5.500 0 0 0 0 11h5"/></symbol>
+</svg>
+
+<div id="shell">
+  <main id="browse">
+    <section id="library" aria-label="Library">
+      <header class="bar">
+        <h1>Library</h1>
+        <button class="icon" id="addFiles" aria-label="Open files"><svg><use href="#i-plus"/></svg></button>
+        <button class="icon" id="appMenu" aria-label="App menu"><svg><use href="#i-more"/></svg></button>
+      </header>
+      <label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Songs, artists, albums" aria-label="Search library" autocomplete="off"></label>
+      <div class="chips" id="libTabs" role="tablist"></div>
+      <div class="scroller" id="libList"></div>
+    </section>
+
+    <section id="spaces" aria-label="Spaces">
+      <div class="scroller">
+        <div id="stage">
+          <canvas id="room" aria-hidden="true"></canvas>
+          <div id="stageText"><h1 id="spaceName"></h1><p id="spaceNote"></p><p id="spaceSize"></p></div>
+          <button id="compare" class="pill">Hold to hear it dry</button>
+        </div>
+        <div id="spaceControls"></div>
+        <div id="spaceGroups"></div>
+      </div>
+    </section>
+
+    <section id="ambience" aria-label="Ambience">
+      <header class="bar"><div class="grow"><h1>Ambience</h1><p>Layer these under your music</p></div><button class="icon" id="addSound" aria-label="Add your own sound"><svg><use href="#i-plus"/></svg></button></header>
+      <div class="scroller" id="ambienceBody"></div>
+    </section>
+
+    <section id="stats" aria-label="Listening stats">
+      <header class="bar"><h1>Listening</h1></header>
+      <div class="chips" id="statRange"></div>
+      <div class="scroller" id="statBody"></div>
+    </section>
+
+    <section id="detail" aria-label="Collection" hidden>
+      <header class="bar"><button class="icon" id="detailBack" aria-label="Back"><svg><use href="#i-back"/></svg></button><h1 id="detailTitle"></h1><button class="icon" id="detailMenu" aria-label="Collection menu"><svg><use href="#i-more"/></svg></button></header>
+      <div class="scroller" id="detailList"></div>
+    </section>
+  </main>
+
+  <section id="player" aria-label="Player">
+    <header class="bar song">
+      <div class="art" id="art"></div>
+      <div class="grow"><h1 id="title">Nothing playing</h1><p id="artist">Pick a song from your library</p></div>
+      <button class="icon" id="like" aria-label="Favourite" aria-pressed="false"><svg><use href="#i-heart"/></svg></button>
+      <button class="icon" id="songMenu" aria-label="Song and mix menu"><svg><use href="#i-more"/></svg></button>
+    </header>
+    <div id="waves">
+      <div id="facts"><button id="bpm"></button><button id="key"></button><span class="grow"></span><button id="mixes">Mixes</button><button id="spaceChip"></button></div>
+      <canvas id="wave" aria-hidden="true"></canvas>
+      <canvas id="overview" aria-hidden="true"></canvas>
+      <div id="times"><span id="now">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="total">0:00</span></div>
+    </div>
+    <div class="chips" id="panels" role="tablist"></div>
+    <div class="scroller" id="panel"></div>
+    <div id="transport">
+      <button class="icon" id="shuffle" aria-label="Shuffle" aria-pressed="false"><svg><use href="#i-shuffle"/></svg></button>
+      <button class="icon" id="prev" aria-label="Previous"><svg><use href="#i-prev"/></svg></button>
+      <button id="play" aria-label="Play"><svg><use href="#i-play"/></svg></button>
+      <button class="icon" id="next" aria-label="Next"><svg><use href="#i-next"/></svg></button>
+      <button class="icon" id="repeat" aria-label="Repeat off"><svg><use href="#i-repeat"/></svg><b></b></button>
+    </div>
+  </section>
+
+  <div id="mini">
+    <button id="miniOpen"><span class="art" id="miniArt"></span><span class="grow"><b id="miniTitle"></b><span id="miniSub"></span></span></button>
+    <button class="icon" id="miniPlay" aria-label="Play"><svg><use href="#i-play"/></svg></button>
+    <button class="icon" id="miniNext" aria-label="Next"><svg><use href="#i-next"/></svg></button>
+    <i id="miniBar"></i>
+  </div>
+
+  <nav id="nav" aria-label="Main">
+    <button data-go="library"><svg><use href="#i-library"/></svg>Library</button>
+    <button data-go="player"><svg><use href="#i-studio"/></svg>Player</button>
+    <button data-go="spaces"><svg><use href="#i-room"/></svg>Spaces</button>
+    <button data-go="ambience"><svg><use href="#i-ambience"/></svg>Ambience</button>
+    <button data-go="stats"><svg><use href="#i-stats"/></svg>Stats</button>
+  </nav>
+</div>
+
+<dialog id="sheet"></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="files" multiple hidden accept="audio/*,.lrc,.flac,.opus">
+<input type="file" id="file" hidden>
+
+<script src="js/host.js"></script>
+<script src="js/library.js"></script>
+<script src="js/spaces.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/analysis.js"></script>
+<script src="vendor/lamejs.js"></script>
+<script src="js/export.js"></script>
+<script src="js/edits.js"></script>
+<script src="js/room.js"></script>
+<script src="js/wave.js"></script>
+<script src="js/ui.js"></script>
+<script src="ambience/index.js"></script>
+<script src="js/ambience.js"></script>
+<script src="js/player.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

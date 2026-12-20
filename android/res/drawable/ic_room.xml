@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- ceiling, left wall, right wall, floor -->
+    <path android:fillColor="#2a2119" android:pathData="M30,30 H78 L67,41 H41 Z" />
+    <path android:fillColor="#4a3320" android:pathData="M30,30 L41,41 V67 L30,78 Z" />
+    <path android:fillColor="#3a291c" android:pathData="M78,30 L67,41 V67 L78,78 Z" />
+    <path android:fillColor="#7a5027" android:pathData="M30,78 L41,67 H67 L78,78 Z" />
+    <!-- back wall, lit -->
+    <path android:fillColor="#ffb866" android:pathData="M41,41 H67 V67 H41 Z" />
+    <path android:strokeColor="#ffb866" android:strokeWidth="2.6" android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:pathData="M30,30 H78 V78 H30 Z M30,30 L41,41 M78,30 L67,41 M30,78 L41,67 M78,78 L67,67" />
+    <!-- sound levels -->
+    <path android:strokeColor="#0f1114" android:strokeWidth="4.4" android:strokeLineCap="round"
+        android:pathData="M47.5,51.5 V56.5 M54,47.5 V60.5 M60.5,50.5 V57.5" />
+</vector>

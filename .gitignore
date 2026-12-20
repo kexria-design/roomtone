@@ -1,6 +1,11 @@
 __pycache__/
+node_modules/
 *.pem
 *.apk
 *.mp3
+*.wav
 *.keystore
 *.jks
+/build/
+/toolchain/
+!/app/ambience/*.mp3

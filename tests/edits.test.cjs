@@ -1,0 +1,48 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const E = require('../app/js/edits.js')
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`)
+const song = E.whole(100)
+
+test('cutting the middle closes the gap', () => {
+  const e = E.cut(song, 20, 30)
+  near(E.duration(e), 90)
+  near(E.toSource(e, 19), 19)
+  near(E.toSource(e, 25), 35)
+  assert.equal(E.fromSource(e, 25), null)
+  near(E.fromSource(e, 35), 25)
+})
+test('cuts stack in timeline time', () => {
+  const e = E.cut(E.cut(song, 20, 30), 15, 25)
+  near(E.duration(e), 80)
+  near(E.toSource(e, 16), 36)
+})
+test('keep trims to the selection', () => {
+  const e = E.keep(song, 40, 55)
+  near(E.duration(e), 15)
+  near(E.toSource(e, 0), 40)
+})
+test('repeat doubles a region', () => {
+  const e = E.repeat(song, 10, 20)
+  near(E.duration(e), 110)
+  near(E.toSource(e, 25), 15)
+})
+test('reverse maps backwards and undoes itself', () => {
+  const e = E.reverse(song, 10, 20)
+  near(E.toSource(e, 12), 18)
+  near(E.toSource(E.split(e, 13), 12), 18)
+  near(E.toSource(E.split(e, 13), 14), 16)
+  near(E.toSource(E.reverse(e, 10, 20), 12), 12)
+})
+test('splitting alone changes nothing audible', () => {
+  const e = E.split(song, 50)
+  assert.equal(e.clips.length, 2)
+  near(E.duration(e), 100)
+  near(E.toSource(e, 70), 70)
+})
+test('operations never mutate their input', () => {
+  const before = JSON.stringify(song)
+  for (const op of [E.cut, E.keep, E.repeat, E.reverse, E.fadeIn, E.fadeOut]) op(song, 10, 20)
+  assert.equal(JSON.stringify(song), before)
+  assert.ok(E.isWhole(song, 100) && !E.isWhole(E.gain(song, 0, 100, .5), 100))
+})

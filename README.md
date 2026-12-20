@@ -1,34 +1,56 @@
 # Roomtone
 
-Personal offline Android music player. Experimental build for Android 9+ with a current Android System WebView. No account, ads, analytics, Internet permission or audio uploads.
+An offline music player for Android that lets you change a song while it plays: tempo, pitch, tone, effects, cuts, and the place it sounds like it is playing in.
 
-## Quick start
+No account, no ads, no tracking. The app does not ask for Internet access at all.
 
-Open Roomtone.apk on Android and grant Music and audio access. If the library is empty, tap ↻ after granting permission. Android supplies tracks through MediaStore, including indexed Downloads. App-private files, protected streams and folders hidden from the media scanner are unavailable. The library refreshes on focus and every 15 seconds while visible. For desktop, open index.html in Chrome and select Files. Desktop files must be reselected after closing the page.
+## Install on your phone
 
-- Tap a track to play the displayed collection. Use ＋ to favourite, play next, queue or add to a playlist. Use ••• for the queue, sleep timer, preset removal and playlist management.
-- Tap Off to cycle through repeat one, repeat all and off. For mixes over ten minutes use ＋ to resume from the last saved position.
-- Spaces changes the sound while preserving playback speed, pitch mode and output. Studio clears tone and room effects. Mixer lets you adjust speed, pitch lock or vinyl speed, bass, width, low-pass cutoff, reverb, echo and nine EQ bands. Save preset stores the entire mix, including speed. Reset all restores defaults.
-- Start at low volume. Bass, resonances and echo can make some combinations loud. The dynamics compressor can reduce peaks but does not guarantee a ceiling.
+1. On the phone, open this repository's **Releases** page and tap `Roomtone.apk` under the latest release. If the repository is private, sign in to GitHub first.
+2. Open the download. Android asks once to allow installs from your browser.
+3. Open Roomtone and allow access to music.
 
-## Implementation and tests
+Needs Android 9 or newer with an up-to-date Android System WebView. New versions install over old ones and keep your playlists.
 
-The app embeds index.html in a framework Activity. build.py describes Android instructions, dex.py encodes them, manifest.py generates compiled XML, and sign.py signs the APK. The internal roomtone.invalid origin routes library and range requests to Android content streams. Audio uses a single media element and a Web Audio graph with smoothed parameters, stereo matrix, delay feedback and stereo convolution. Presets approximate spaces, without recorded crowd sounds. No track export or conversion is required.
+## What it does
 
-Build on Windows with Python 3.12 and Git for Windows including OpenSSL. Run from this directory.
+- **Player:** tempo 25 to 300%, pitch in semitones, fine tuning, or vinyl mode where pitch follows tempo. A moving waveform with a beat grid, tempo and key detection, A/B loops that snap to the beat, markers, and a trainer that speeds up as you loop.
+- **Tone and effects:** ten-band equaliser, bass, treble, low and high cut, stereo width, vocal removal, echo, orbit, drive, compressor, chorus, flanger, phaser and tremolo.
+- **Edit:** cut, keep, repeat, reverse, fade, change level, undo. Your files are never changed. Export the result as MP3 or WAV.
+- **Live:** hold pads for rolls, reverse, brake and echo out, a filter sweep, and recording of the whole performance.
+- **Spaces:** hear a song in a cathedral, a car, the club next door or across a lake. Each one is calculated from the size, materials and distances of the place, and drawn to scale.
+- **Ambience:** layer club crowds, cheering, rain, vinyl crackle or your own recordings under any song, or play them alone.
+- **Library:** songs, albums, artists, playlists, search, queue, favourites, synced lyrics stored in your files, listening stats, sleep timer, backup, M3U import and export.
 
-    python build.py
-    python verify.py
-    python sign.py
+Songs longer than about 12 minutes play with every sound setting but cannot be cut or exported.
 
-The signing key and certificate are generated in the sibling work directory. Keep both private and backed up to sign updates. A fresh key cannot update an existing installation. No key is in Git.
+YouTube Music and other streaming apps cannot be connected: they do not give other apps access to the audio.
 
-With Chrome and Node 26, run the playback test using two local MP3 paths. Set TEST_ADAPTER=1 to simulate the library and range streams on loopback. Use only trusted audio in tests.
+## Use it on a computer
 
-    node test.cjs "first.mp3" "second.mp3"
+Open `app/index.html` in Chrome and add files with the plus button. Files have to be added again after closing the page; playlists and settings stay.
 
-Desktop tests exercise muted playback, signal levels, tempo, preset switching, seeking, playlist storage, track changes and repeat mode. Local packaging tests check structure and signing. No phone or emulator was available. Android installation, WebView media interception, device permissions, Bluetooth controls and screen-off behaviour need device testing. There is no foreground service, so background playback can stop. WebView support for extreme playback rates varies. App data holds playlists and presets. Clearing it or uninstalling loses them.
+Keys: space plays, arrows jump 5 seconds, A and B set the loop, M adds a marker.
 
-## Phone acceptance check
+## Build
 
-Install and open, grant access, play a long mix and seek halfway. Switch spaces at 1.5× and verify the position continues. Test repeat, relaunch to check lists, add an MP3 to Downloads and check for it after Android indexes it. Check screen lock, headphones and interruptions before relying on background playback.
+Windows with Python 3.12. No Android Studio needed.
+
+    python android/build.py --setup    # once: downloads a JDK and Android build tools into toolchain/
+    python android/build.py            # writes build/Roomtone.apk
+
+The signing key lives outside this repository, in the sibling `work` folder. Keep a private backup: without it, new versions cannot update an installed app.
+
+`tools/make_ambience.py` generates recorded crowd and place sounds with ElevenLabs. It reads the key from the `ELEVENLABS_API_KEY` environment variable and uses your credits.
+
+Tests need Node 22 or newer and Chrome:
+
+    node --test tests/edits.test.cjs tests/host.test.cjs tests/library.test.cjs tests/spaces.test.cjs
+    node tests/engine.test.cjs
+    node tests/app.test.cjs
+
+`docs/architecture.md` describes how the parts fit together.
+
+## Licences
+
+The recorded ambience sounds were generated with ElevenLabs. The Archivo typeface is under the SIL Open Font License. MP3 encoding uses [lamejs](https://github.com/shijinyu/lamejs), based on [LAME](https://lame.sourceforge.io), under the LGPL.

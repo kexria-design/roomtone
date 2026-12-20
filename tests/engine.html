@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Engine tests</title>
+<script>
+// The engine keeps its media element private; the tests need to play the part of the system pausing it.
+window.elements = []
+window.Audio = class extends Audio { constructor(...a) { super(...a); elements.push(this) } }
+</script>
+<script src="../app/vendor/lamejs.js"></script>
+<script src="../app/js/spaces.js"></script>
+<script src="../app/js/engine.js"></script>
+<script src="../app/js/analysis.js"></script>
+<script src="../app/js/export.js"></script>
+<script src="engine.cases.js"></script>
