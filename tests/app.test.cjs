@@ -136,6 +136,7 @@ const steps = {
     await until(() => Ambience.playing && Engine.state.playing, 'both to resume')
   },
   async export() {
+    Engine.pause() // or the queue may move to the next song during the export
     let saved
     Host.save = async (blob, name) => { saved = {blob, name}; return name }
     for (const [format, head] of [['WAV', [82, 73, 70, 70]], ['MP3', null]]) {
