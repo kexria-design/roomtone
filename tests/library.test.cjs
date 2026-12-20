@@ -308,6 +308,27 @@ test('playlists, with songs that went missing', async () => {
   assert.equal(Library.deletePlaylist(list.id), true)
 })
 
+test('hidden songs leave the library but not playlists, and survive restarts and backups', async () => {
+  const storage = fakeStorage(), rows = [song(1, 'One', 'A', 'X'), song(2, 'Two', 'B', 'Y')]
+  let Library = await start(storage, rows)
+  const list = Library.createPlaylist('Mix', [1, 2])
+  Library.setHidden(1, true)
+  Library.flush()
+  Library = await start(storage, rows)
+  const ids = songs => songs.map(s => s.id)
+  assert.deepEqual([ids(Library.songs), ids(Library.hiddenSongs())], [['2'], ['1']])
+  assert.deepEqual([Library.albums().length, Library.artists().length, Library.search('one').songs.length], [1, 1, 0])
+  assert.ok(Library.smart().every(l => !ids(l.songs).includes('1')))
+  assert.deepEqual(ids(Library.playlistSongs(list.id)), ['1', '2'])
+
+  // The same song has another number on another phone
+  const other = await start(undefined, [song(1, 'Else', 'Z', 'L', 50), song(7, 'One', 'A', 'X')])
+  await other.importBackup(Library.exportBackup())
+  assert.deepEqual([ids(other.songs), ids(other.hiddenSongs())], [['1'], ['7']])
+  other.setHidden(7, false)
+  assert.equal(other.songs.length, 2)
+})
+
 // ---------------------------------------------------------------- storage
 
 test('corrupt and hostile stored data', async () => {

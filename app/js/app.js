@@ -209,13 +209,18 @@ function enqueue(songs, next) {
 }
 function songSheet(song, playlist) {
   const shown = playlist ? Library.playlistSongs(playlist.id) : [], at = shown.findIndex(s => s.id === song.id)
+  const hidden = Library.isHidden(song.id)
   openSheet(song.title,
     choice('Play next', () => enqueue([song], true)),
     choice('Add to queue', () => enqueue([song])),
     choice(Library.isFavourite(song.id) ? 'Remove from favourites' : 'Add to favourites', () => { Library.toggleFavourite(song.id); playerView() }),
     choice('Add to playlist', () => playlistSheet([song.id])),
-    song.album && choice('Go to album', () => openSongGroup('album', song), {note: song.album}),
-    song.artist && choice('Go to artist', () => openSongGroup('artist', song), {note: song.artist}),
+    !hidden && song.album && choice('Go to album', () => openSongGroup('album', song), {note: song.album}),
+    !hidden && song.artist && choice('Go to artist', () => openSongGroup('artist', song), {note: song.artist}),
+    choice(hidden ? 'Show in library' : 'Hide from library', () => {
+      Library.setHidden(song.id, !hidden)
+      toast(hidden ? 'Back in your library' : 'Hidden. Find it under Hidden songs in the main menu')
+    }, {note: hidden ? null : 'Stays in your playlists. The file is not deleted'}),
     playlist && [
       at > 0 && choice('Move up', () => Library.move(playlist.id, at, at - 1)),
       at < shown.length - 1 && choice('Move down', () => Library.move(playlist.id, at, at + 1)),
@@ -265,10 +270,11 @@ $('appMenu').onclick = () => {
   }
   openSheet('Roomtone',
     Host.native && choice('Scan for new music', async () => askForMusic() ? Host.requestAudio() : toast(await Library.scan(true) ? 'Library updated' : 'No changes')),
+    choice('Hidden songs', () => openDetail({kind: 'hidden', key: 'hidden'}), {note: plural(Library.hiddenSongs().length, 'song')}),
     choice('Import playlist', () => pickFile('.m3u,.m3u8', importList), {note: 'M3U file'}),
     choice('Back up', async () => {
       try { toast('Saved to ' + await Host.save(await Library.exportBackup(), 'Roomtone backup.json')) } catch { toast('The backup could not be saved') }
-    }, {note: 'Playlists, mixes, markers, edits and stats'}),
+    }, {note: 'Playlists, mixes, markers, edits, stats and hidden songs'}),
     choice('Restore a backup', () => pickFile('.json,application/json', restoreBackup)),
     choice('Sleep timer', sleepSheet),
     el('p', {style: 'padding-top:14px', text: 'Roomtone 2.0. Works offline, with no account, ads or tracking.'}))
@@ -358,6 +364,8 @@ function libraryTab(root) {
     el('div', {class: 'actions', style: 'padding-top:12px'}, button('New playlist', async () => { const name = await ask('Playlist name', ''); if (name) Library.createPlaylist(name, []) })),
     heading('From your listening'),
     ...Library.smart().map(p => listLine(p.name, p.songs, {kind: 'smart', key: p.id}))]
+  if (!Library.songs.length && Library.hiddenSongs().length) return [el('div', {class: 'empty'},
+    el('h2', {text: 'Every song is hidden'}), button('See hidden songs', () => openDetail({kind: 'hidden', key: 'hidden'}), 'btn main'))]
   if (!Library.songs.length) {
     const locked = askForMusic()
     return [el('div', {class: 'empty'},
@@ -376,6 +384,7 @@ function libraryTab(root) {
 const GROUPS = {
   album: () => Library.albums(),
   artist: () => Library.artists(),
+  hidden: () => [{key: 'hidden', name: 'Hidden songs', songs: Library.hiddenSongs()}],
   smart: () => Library.smart().map(s => ({...s, key: s.id})),
   playlist: () => Library.playlists.map(p => ({...p, key: p.id, songs: known(p.songs)}))
 }
@@ -394,7 +403,7 @@ function showDetail(page) {
   go('detail')
   root.replaceChildren(
     el('p', {style: 'padding:0 var(--pad) 10px', text: [g.artist, plural(songs.length, 'song'), total && clock(total)].filter(Boolean).join(' · ')}),
-    songs.length ? playActions(songs) : el('div', {class: 'empty'}, el('p', {text: playlist ? 'Use the menu beside any song to add it here.' : 'Nothing here yet. Play some music and check back.'})),
+    songs.length ? playActions(songs) : el('div', {class: 'empty'}, el('p', {text: playlist ? 'Use the menu beside any song to add it here.' : page.kind === 'hidden' ? 'No hidden songs. Use the menu beside any song to hide it from your library.' : 'Nothing here yet. Play some music and check back.'})),
     songWindow(root, songs, playlist || null))
   $('detailMenu').hidden = !playlist && !songs.length
   $('detailMenu').onclick = () => openSheet(g.name,

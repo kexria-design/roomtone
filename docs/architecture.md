@@ -147,6 +147,7 @@ Library.sort(songs, 'title'|'artist'|'album'|'added'|'seconds'|'plays', desc)
 Library.playlists                    // [{id,name,songs:[id]}], 'favourites' is always first
 Library.createPlaylist(name,ids) renamePlaylist(id,name) deletePlaylist(id) addTo(id,ids) removeFrom(id,songId) move(id,from,to)
 Library.isFavourite(id) toggleFavourite(id)
+Library.isHidden(id) setHidden(id, on) hiddenSongs()   // hidden songs leave songs, albums, artists, smart and search; byId and playlists keep them
 Library.smart()                      // [{id,name,songs}] Recently added, Recently played, Most played, Never played
 Library.notePlay(id, seconds)        // call when a listen counts; feeds stats
 Library.stats(days|0)                // {seconds, plays, songs:[{song,plays,seconds}], artists:[{name,plays,seconds}], byDay:[{date,seconds}]}

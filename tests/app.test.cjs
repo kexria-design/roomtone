@@ -161,6 +161,19 @@ const steps = {
     go('stats')
     if (!$('statBody').textContent.includes('Top songs')) throw Error('No stats')
   },
+  async hide() {
+    libTab = 'Songs'; go('library'); libraryView()
+    const rows = root => document.querySelectorAll(root + ' .item[data-id]').length
+    await until(() => rows('#libList') === 3, 'three rows')
+    tap('#libList', 'Options for Late tram home'); tap('#sheet', 'Hide from library')
+    await until(() => rows('#libList') === 2, 'the song to leave the library')
+    $('appMenu').click(); tap('#sheet', 'Hidden songs')
+    await until(() => view === 'detail' && rows('#detailList') === 1, 'the hidden songs page')
+    tap('#detailList', 'Options for Late tram home'); tap('#sheet', 'Show in library')
+    await until(() => rows('#detailList') === 0 && Library.songs.length === 3, 'the song to come back')
+    roomtoneBack()
+    await until(() => view === 'library' && rows('#libList') === 3, 'three rows again')
+  },
   async overflow() {
     const wide = []
     for (const name of ['library', 'spaces', 'ambience', 'stats', 'player']) {
@@ -180,7 +193,8 @@ const scenes = [
   ['effects', `showPanel('Effects')`], ['edit', `showPanel('Edit')`], ['live', `showPanel('Live')`], ['mixes', `$('mixes').click()`],
   ['space-cathedral', `closeSheet();set({space:'cathedral'});spacesView();go('spaces')`], ['space-next-door', `set({space:'next-door'});spacesView()`],
   ['space-canyon', `set({space:'canyon-rim'});spacesView()`], ['space-closet', `set({space:'walk-in-closet'});spacesView()`],
-  ['space-list', `$('spaces').firstElementChild.scrollTop=820`], ['ambience', `go('ambience')`], ['stats', `go('stats')`], ['playlists', `libTab='Playlists';go('library');libraryView()`]
+  ['space-list', `$('spaces').firstElementChild.scrollTop=820`], ['ambience', `go('ambience')`], ['stats', `go('stats')`], ['playlists', `libTab='Playlists';go('library');libraryView()`],
+  ['song-menu', `songSheet(Library.songs[0])`], ['hidden', `closeSheet();Library.setHidden(Library.songs[0].id,true);openDetail({kind:'hidden',key:'hidden'})`]
 ]
 
 // ---------- Harness ----------

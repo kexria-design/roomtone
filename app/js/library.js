@@ -353,6 +353,7 @@ globalThis.Library = (() => {
 
   const playlists = store('rt.playlists', 100, parsePlaylists)
   const presets = store('rt.presets', 100, parsePresets)
+  const hidden = store('rt.hidden', 100, data => new Set(unique(Array.isArray(data) ? data : [])), set => [...set])
   const mixes = store('rt.mixes', 800, parseMixes, map => [...map])
   const plays = store('rt.plays', 1500, parsePlays, serialisePlays)
   const lyricsFallback = store('rt.lyrics', 800, parseTexts, map => [...map]) // only used without IndexedDB
@@ -921,8 +922,20 @@ globalThis.Library = (() => {
   function rebuild() {
     ids = new Map()
     for (const song of [...scanned, ...picked]) if (!ids.has(song.id)) ids.set(song.id, song)
-    songs = [...ids.values()]
+    songs = [...ids.values()].filter(song => !hidden.value.has(song.id))
     cache = {}
+  }
+
+  // Hidden songs leave the library and search, but still play from playlists and the queue.
+  const isHidden = id => hidden.value.has(String(id))
+  const hiddenSongs = () => sort([...ids.values()].filter(song => isHidden(song.id)), 'title')
+
+  function setHidden(id, on) {
+    if (!isId(id) || isHidden(id) === on) return
+    on ? hidden.value.add(String(id)) : hidden.value.delete(String(id))
+    hidden.save()
+    rebuild()
+    emit('change', 'hidden')
   }
 
   function known(text, fallback) {
@@ -1045,7 +1058,7 @@ globalThis.Library = (() => {
   function attachLyrics() {
     if (!looseLyrics.size) return
     const used = new Set()
-    for (const song of songs) {
+    for (const song of ids.values()) {
       const names = [song.fileName && withoutExtension(song.fileName), `${song.artist} - ${song.title}`, song.title]
       const name = names.map(n => n?.toLowerCase()).find(n => looseLyrics.has(n))
       if (!name) continue
@@ -1464,7 +1477,7 @@ globalThis.Library = (() => {
 
   function exportBackup() {
     const {totals} = plays.value
-    const used = new Set([...playlists.value.flatMap(l => l.songs), ...mixes.value.keys(), ...lyricsTexts.keys(), ...totals.keys()])
+    const used = new Set([...playlists.value.flatMap(l => l.songs), ...mixes.value.keys(), ...lyricsTexts.keys(), ...totals.keys(), ...hidden.value])
     const names = []
     for (const id of used) {
       const song = byId(id) || totals.get(id)
@@ -1473,7 +1486,7 @@ globalThis.Library = (() => {
     return new Blob([JSON.stringify({
       app: 'roomtone', version: 1, created: new Date().toISOString(), songs: names,
       playlists: playlists.value, presets: presets.value, mixes: [...mixes.value],
-      plays: serialisePlays(plays.value), lyrics: [...lyricsTexts]
+      plays: serialisePlays(plays.value), lyrics: [...lyricsTexts], hidden: [...hidden.value]
     })], {type: 'application/json'})
   }
 
@@ -1500,7 +1513,8 @@ globalThis.Library = (() => {
     return {
       playlists: parsePlaylists(data.playlists).map(l => ({...l, songs: unique(l.songs.map(translate))})),
       presets: parsePresets(data.presets), mixes: translated(parseMixes(data.mixes)),
-      plays: history, lyrics: translated(parseTexts(data.lyrics))
+      plays: history, lyrics: translated(parseTexts(data.lyrics)),
+      hidden: new Set(unique(Array.isArray(data.hidden) ? data.hidden : []).map(translate))
     }
   }
 
@@ -1519,14 +1533,15 @@ globalThis.Library = (() => {
       presets.value = backup.presets
       mixes.value = backup.mixes
       plays.value = backup.plays
+      hidden.value = backup.hidden
       for (const id of [...lyricsTexts.keys()]) if (!backup.lyrics.has(id)) storeLyrics(id, '')
       for (const [id, text] of backup.lyrics) storeLyrics(id, text)
     } else mergeBackup(backup)
 
     trimPlays()
-    for (const s of [playlists, presets, mixes, plays]) s.save()
+    for (const s of [playlists, presets, mixes, plays, hidden]) s.save()
     flush()
-    cache = {}
+    rebuild()
     emit('change', 'backup')
     return {playlists: backup.playlists.length, presets: backup.presets.length, mixes: backup.mixes.size, lyrics: backup.lyrics.size}
   }
@@ -1541,6 +1556,7 @@ globalThis.Library = (() => {
       const same = p => p.id === preset.id || (p.name === preset.name && JSON.stringify(p.params) === JSON.stringify(preset.params))
       if (!presets.value.some(same)) presets.value.push(preset)
     }
+    for (const id of backup.hidden) hidden.value.add(id)
     for (const [id, mix] of backup.mixes) if (!mixes.value.has(id)) mixes.value.set(id, mix)
     for (const [id, text] of backup.lyrics) if (!lyricsTexts.has(id)) storeLyrics(id, text)
 
@@ -1569,7 +1585,7 @@ globalThis.Library = (() => {
   const matchIndex = () => memo('match', () => {
     const index = {full: new Map(), file: new Map(), title: new Map()}
     const put = (map, key, song) => { map.has(key) ? map.get(key).push(song) : map.set(key, [song]) }
-    for (const song of songs) {
+    for (const song of ids.values()) {
       put(index.full, fold(`${song.artist} ${song.title}`), song)
       put(index.title, fold(song.title), song)
       if (song.fileName) put(index.file, fold(withoutExtension(song.fileName)), song)
@@ -1726,6 +1742,7 @@ globalThis.Library = (() => {
     get presets() { return presets.value },
     get storageOk() { return storageOk },
     createPlaylist, renamePlaylist, deletePlaylist, addTo, removeFrom, move, playlistSongs, isFavourite, toggleFavourite,
+    isHidden, setHidden, hiddenSongs,
     smart, notePlay, stats, playCount: id => playsOf(String(id)),
     art, lyrics, setLyrics, parseLyrics, getAnalysis, setAnalysis,
     getMix, setMix, savePreset, deletePreset,
