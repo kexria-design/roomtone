@@ -1,0 +1,6 @@
+__pycache__/
+*.pem
+*.apk
+*.mp3
+*.keystore
+*.jks
