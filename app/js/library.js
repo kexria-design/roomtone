@@ -938,6 +938,22 @@ globalThis.Library = (() => {
     emit('change', 'hidden')
   }
 
+  // For a song whose file has been deleted. Listening statistics stay.
+  function forget(id) {
+    id = String(id)
+    for (const list of playlists.value) list.songs = list.songs.filter(s => s !== id)
+    hidden.value.delete(id)
+    mixes.value.delete(id)
+    for (const s of [playlists, hidden, mixes]) s.save()
+    if (lyricsTexts.has(id)) storeLyrics(id, '')
+    scanned = scanned.filter(s => s.id !== id)
+    picked = picked.filter(s => s.id !== id)
+    files.delete(id)
+    lastScan = null
+    rebuild()
+    emit('change', 'songs')
+  }
+
   function known(text, fallback) {
     const value = typeof text === 'string' ? text.trim() : ''
     return value && value !== '<unknown>' ? value : fallback
@@ -1742,7 +1758,7 @@ globalThis.Library = (() => {
     get presets() { return presets.value },
     get storageOk() { return storageOk },
     createPlaylist, renamePlaylist, deletePlaylist, addTo, removeFrom, move, playlistSongs, isFavourite, toggleFavourite,
-    isHidden, setHidden, hiddenSongs,
+    isHidden, setHidden, hiddenSongs, forget,
     smart, notePlay, stats, playCount: id => playsOf(String(id)),
     art, lyrics, setLyrics, parseLyrics, getAnalysis, setAnalysis,
     getMix, setMix, savePreset, deletePreset,

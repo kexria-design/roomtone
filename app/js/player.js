@@ -88,6 +88,36 @@ function toggleShuffle() {
   playerView()
   saveSession()
 }
+// Takes a deleted song out of the queue. If it was playing, the next one takes over.
+function dropSong(id) {
+  const keep = s => s.id !== id, current = track.song?.id === id, playing = !lazy && Engine.state.playing
+  index -= queue.slice(0, Math.max(0, index)).filter(s => !keep(s)).length
+  queue = queue.filter(keep)
+  unshuffled = unshuffled && unshuffled.filter(keep)
+  if (!current) return saveSession()
+  if (queue.length) {
+    const more = index < queue.length
+    if (!more) index = 0
+    return load(queue[index], playing && more)
+  }
+  tally()
+  flushListen()
+  loadId++
+  Engine.pause()
+  Engine.loop = null
+  if (track.remember) params = track.before
+  Object.assign(track, {song: null, peaks: null, edit: null, duration: 0, loop: null, markers: [], beats: null, key: null, pendingA: null, remember: false})
+  Engine.set(params)
+  index = -1
+  undo = []
+  redo = []
+  scrub = restoreAt = null
+  wantPlay = false
+  lazy = true
+  bump()
+  store.set('session', null)
+  playerView(); panelRefresh(); refreshControls(); spacesView(); tellHost()
+}
 function step(d) {
   if (!queue.length) return
   if (d < 0 && position() > 4) return seek(0)

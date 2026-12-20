@@ -67,6 +67,11 @@ final class Bridge {
     }
 
     @JavascriptInterface
+    public void deleteSong(String id) {
+        main.runOnUiThread(() -> main.deleteSong(id));
+    }
+
+    @JavascriptInterface
     public void nowPlaying(String json) {
         main.runOnUiThread(() -> main.nowPlaying(json));
     }

@@ -86,6 +86,21 @@ test('permission answers resolve the request', async () => {
   assert.equal(told, true);
 });
 
+test('deleting waits for the answer from Android', async () => {
+  const asked = [];
+  const { android } = phone({ deleteSong: id => asked.push(id) });
+  const window = load({ RoomtoneAndroid: android });
+  assert.equal(await window.Host.deleteSong('song.mp3123'), 'failed');
+  for (const outcome of ['cancelled', 'done']) {
+    const answer = window.Host.deleteSong('12');
+    assert.equal(await window.Host.deleteSong('13'), 'cancelled');
+    window.roomtoneHost('deleted', outcome);
+    assert.equal(await answer, outcome);
+  }
+  assert.deepEqual(asked, ['12', '12']);
+  assert.equal(load({}).Host.canDelete('12'), false);
+});
+
 test('opened files wait for a listener', () => {
   const { android } = phone();
   const window = load({ RoomtoneAndroid: android });

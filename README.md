@@ -20,7 +20,7 @@ Needs Android 9 or newer with an up-to-date Android System WebView. New versions
 - **Live:** hold pads for rolls, reverse, brake and echo out, a filter sweep, and recording of the whole performance.
 - **Spaces:** hear a song in a cathedral, a car, the club next door or across a lake. Each one is calculated from the size, materials and distances of the place, and drawn to scale.
 - **Ambience:** layer club crowds, cheering, rain, vinyl crackle or your own recordings under any song, or play them alone.
-- **Library:** songs, albums, artists, playlists, search, queue, favourites, synced lyrics stored in your files, listening stats, hiding songs, sleep timer, backup, M3U import and export.
+- **Library:** songs, albums, artists, playlists, search, queue, favourites, synced lyrics stored in your files, listening stats, hiding and deleting songs, sleep timer, backup, M3U import and export.
 
 Songs longer than about 12 minutes play with every sound setting but cannot be cut or exported.
 

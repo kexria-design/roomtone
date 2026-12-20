@@ -207,6 +207,20 @@ function enqueue(songs, next) {
   saveSession()
   toast(next ? 'Plays next' : songs.length > 1 ? `Added ${plural(songs.length, 'song')}` : 'Added to queue')
 }
+async function deleteSong(song) {
+  const lists = Library.playlists.filter(p => p.songs.includes(song.id)).length
+  const about = [song.artist, song.seconds && clock(song.seconds)].filter(Boolean).join(' · ')
+  if (!await confirmSheet('Delete ' + song.title + '?', about + '. This deletes the file from your phone for good.'
+    + (lists ? ` It also leaves ${plural(lists, 'playlist')}.` : ''), 'Delete')) return
+  const outcome = await Host.deleteSong(song.id)
+  if (outcome === 'done') {
+    dropSong(song.id)
+    Library.forget(song.id)
+    Library.scan(true)
+    toast('Deleted ' + song.title)
+  } else if (outcome === 'refused') toast('Roomtone needs storage access to delete songs')
+  else if (outcome === 'failed') toast('The song could not be deleted')
+}
 function songSheet(song, playlist) {
   const shown = playlist ? Library.playlistSongs(playlist.id) : [], at = shown.findIndex(s => s.id === song.id)
   const hidden = Library.isHidden(song.id)
@@ -224,7 +238,8 @@ function songSheet(song, playlist) {
     playlist && [
       at > 0 && choice('Move up', () => Library.move(playlist.id, at, at - 1)),
       at < shown.length - 1 && choice('Move down', () => Library.move(playlist.id, at, at + 1)),
-      choice('Remove from this playlist', () => Library.removeFrom(playlist.id, song.id))])
+      choice('Remove from this playlist', () => Library.removeFrom(playlist.id, song.id))],
+    Host.canDelete(song.id) && choice('Delete from phone', () => deleteSong(song), {note: 'Deletes the file for good'}))
 }
 function queueSheet() {
   const rows = queue.slice(index, index + 100).map((s, i) => el('div', {class: 'item' + (i ? '' : ' live')},
@@ -277,7 +292,7 @@ $('appMenu').onclick = () => {
     }, {note: 'Playlists, mixes, markers, edits, stats and hidden songs'}),
     choice('Restore a backup', () => pickFile('.json,application/json', restoreBackup)),
     choice('Sleep timer', sleepSheet),
-    el('p', {style: 'padding-top:14px', text: 'Roomtone 2.0. Works offline, with no account, ads or tracking.'}))
+    el('p', {style: 'padding-top:14px', text: 'Roomtone 2.1. Works offline, with no account, ads or tracking.'}))
 }
 
 // ---------- Library ----------

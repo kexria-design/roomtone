@@ -148,6 +148,7 @@ Library.playlists                    // [{id,name,songs:[id]}], 'favourites' is 
 Library.createPlaylist(name,ids) renamePlaylist(id,name) deletePlaylist(id) addTo(id,ids) removeFrom(id,songId) move(id,from,to)
 Library.isFavourite(id) toggleFavourite(id)
 Library.isHidden(id) setHidden(id, on) hiddenSongs()   // hidden songs leave songs, albums, artists, smart and search; byId and playlists keep them
+Library.forget(id)                   // after its file was deleted: leaves playlists, mixes and lyrics, stats stay
 Library.smart()                      // [{id,name,songs}] Recently added, Recently played, Most played, Never played
 Library.notePlay(id, seconds)        // call when a listen counts; feeds stats
 Library.stats(days|0)                // {seconds, plays, songs:[{song,plays,seconds}], artists:[{name,plays,seconds}], byDay:[{date,seconds}]}
@@ -171,6 +172,10 @@ receives `open` and `focus`. Opened files have ids like `external-<uuid>`.
 Audio focus: WebView owns it while a media element plays and pauses the element if the app takes it, so the app holds
 focus only in deck mode. The engine must therefore keep `state.mode` accurate, fire `state` when the mode changes, treat
 element pause/play it did not cause as real state changes in stream mode, and ignore the old element in deck mode.
+
+`Host.canDelete(id)` is true for songs from MediaStore on the phone. `Host.deleteSong(id)` resolves to `done`, `cancelled`,
+`refused` or `failed`, through `RoomtoneAndroid.deleteSong(id)` and the `roomtoneHost` type `deleted`. Android asks the user
+for each file (`createDeleteRequest` from 11, `RecoverableSecurityException` on 10, storage permission on 9).
 
 ## Engine additions
 

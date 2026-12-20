@@ -12,6 +12,7 @@
   const saved = new Map();      // place -> {uri, type}, for share()
   const unopened = [];          // files that arrived before onOpen was set
   const permissionWaits = [];
+  let deleteWait = null;
   let songs = [];
   let onOpen = null;
   let latest = null;            // last nowPlaying info
@@ -67,6 +68,19 @@
     share(place) {
       const file = saved.get(place);
       if (android && file) android.share(file.uri, file.type);
+    },
+
+    /** Only songs Android listed itself can be deleted, not files that were picked or opened. */
+    canDelete: id => !!android && /^\d+$/.test(id),
+
+    /** Android asks the user first. Resolves to 'done', 'cancelled', 'refused' or 'failed'. */
+    deleteSong(id) {
+      if (!Host.canDelete(id)) return Promise.resolve('failed');
+      if (deleteWait) return Promise.resolve('cancelled');
+      return new Promise(resolve => {
+        deleteWait = resolve;
+        android.deleteSong(id);
+      });
     },
 
     /** info: {id,title,artist,album,duration,position,playing,speed}, or null when nothing is loaded. */
@@ -211,6 +225,9 @@
     } else if (type === 'permission') {
       for (const resolve of permissionWaits.splice(0)) resolve(value === 'granted');
       Host.onPermission(value === 'granted');
+    } else if (type === 'deleted') {
+      deleteWait?.(value);
+      deleteWait = null;
     } else if (type === 'open') {
       const song = JSON.parse(value);
       if (onOpen) onOpen(song);

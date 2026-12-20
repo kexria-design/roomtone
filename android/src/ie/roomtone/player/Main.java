@@ -2,17 +2,23 @@ package ie.roomtone.player;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.PendingIntent;
+import android.app.RecoverableSecurityException;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ContentUris;
 import android.content.Intent;
+import android.content.IntentSender;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.Insets;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.DisplayCutout;
@@ -29,8 +35,10 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -42,11 +50,12 @@ import org.json.JSONObject;
 
 /** Holds the WebView that is the app, and connects it to the phone. */
 public final class Main extends Activity implements Playback.Page {
-    static final String VERSION = "2.0";
+    static final String VERSION = "2.1";
 
     private static final int ASK_AUDIO = 1;
     private static final int ASK_NOTIFICATIONS = 2;
     private static final int PICK_FILES = 3;
+    private static final int ASK_DELETE = 4;
 
     private final ExecutorService background = Executors.newSingleThreadExecutor();
     private final List<String[]> waiting = new ArrayList<>();
@@ -63,6 +72,7 @@ public final class Main extends Activity implements Playback.Page {
     private boolean inSettings;
     private long lastCrash = -60_000;
     private ValueCallback<Uri[]> picking;
+    private Uri deleting;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -228,6 +238,13 @@ public final class Main extends Activity implements Playback.Page {
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
+        if (request == ASK_DELETE) {
+            // From Android 11 the system has deleted the file by now. Android 10 only gives permission to do so.
+            if (result != RESULT_OK) deleted("cancelled");
+            else if (Build.VERSION.SDK_INT >= 30) deleted("done");
+            else deleteFile();
+            return;
+        }
         if (request != PICK_FILES || picking == null) return;
         List<Uri> files = result == RESULT_OK && data != null ? files(data) : new ArrayList<>();
         picking.onReceiveValue(files.isEmpty() ? null : files.toArray(new Uri[0]));
@@ -324,6 +341,79 @@ public final class Main extends Activity implements Playback.Page {
         startActivity(Intent.createChooser(intent, null));
     }
 
+    /** Deletes a song from the phone, after Android has asked the user. The page hears "deleted" either way. */
+    void deleteSong(String id) {
+        if (deleting != null) return; // its answer is still to come
+        try {
+            deleting = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Long.parseLong(id));
+            if (Build.VERSION.SDK_INT >= 30) {
+                PendingIntent question =
+                        MediaStore.createDeleteRequest(getContentResolver(), Collections.singletonList(deleting));
+                askDelete(question.getIntentSender());
+            } else if (Build.VERSION.SDK_INT == 28 && !mayWrite()) {
+                requestPermissions(new String[] {Manifest.permission.WRITE_EXTERNAL_STORAGE}, ASK_DELETE);
+            } else {
+                deleteFile();
+            }
+        } catch (RuntimeException failure) {
+            Log.w("Roomtone", "Could not delete a song", failure);
+            deleted("failed");
+        }
+    }
+
+    private void askDelete(IntentSender question) {
+        try {
+            startIntentSenderForResult(question, ASK_DELETE, null, 0, 0, 0);
+        } catch (IntentSender.SendIntentException failure) {
+            Log.w("Roomtone", "Could not ask to delete a song", failure);
+            deleted("failed");
+        }
+    }
+
+    /** Android 9 and 10. */
+    private void deleteFile() {
+        Uri song = deleting;
+        if (song == null) return;
+        background.execute(() -> {
+            String outcome = "failed";
+            try {
+                if (Build.VERSION.SDK_INT == 28 && !deletePath(song)) throw new IOException("The file is still there");
+                if (getContentResolver().delete(song, null, null) > 0) outcome = "done";
+            } catch (SecurityException refused) {
+                if (Build.VERSION.SDK_INT == 29 && refused instanceof RecoverableSecurityException) {
+                    IntentSender question = ((RecoverableSecurityException) refused)
+                            .getUserAction().getActionIntent().getIntentSender();
+                    runOnUiThread(() -> askDelete(question));
+                    return;
+                }
+                Log.w("Roomtone", "Not allowed to delete a song", refused);
+            } catch (IOException | RuntimeException failure) {
+                Log.w("Roomtone", "Could not delete a song", failure);
+            }
+            String answer = outcome;
+            runOnUiThread(() -> deleted(answer));
+        });
+    }
+
+    /** On Android 9 MediaStore forgets an audio file without deleting it. */
+    private boolean deletePath(Uri song) {
+        try (Cursor cursor = getContentResolver().query(song,
+                new String[] {MediaStore.MediaColumns.DATA}, null, null, null)) {
+            if (cursor == null || !cursor.moveToFirst() || cursor.getString(0) == null) return false;
+            File file = new File(cursor.getString(0));
+            return file.delete() || !file.exists();
+        }
+    }
+
+    private boolean mayWrite() {
+        return checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void deleted(String outcome) {
+        deleting = null;
+        send("deleted", outcome);
+    }
+
     private static String audioPermission() {
         return Build.VERSION.SDK_INT >= 33
                 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
@@ -363,6 +453,11 @@ public final class Main extends Activity implements Playback.Page {
 
     @Override
     public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        if (request == ASK_DELETE) {
+            if (mayWrite()) deleteFile();
+            else deleted("refused");
+            return;
+        }
         asking = false;
         if (request != ASK_AUDIO) return;
         // Empty results mean the question was interrupted, not answered.

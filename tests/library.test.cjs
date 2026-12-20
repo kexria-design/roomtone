@@ -329,6 +329,22 @@ test('hidden songs leave the library but not playlists, and survive restarts and
   assert.equal(other.songs.length, 2)
 })
 
+test('a deleted song is forgotten, but not its listening time', async () => {
+  const storage = fakeStorage(), rows = [song(1, 'Same', 'A'), song(2, 'Same', 'A')]
+  const Library = await start(storage, rows)
+  const list = Library.createPlaylist('Mix', [1, 2])
+  Library.toggleFavourite(2)
+  Library.setHidden(2, true)
+  Library.setMix(2, {params: {speed: 1.5}})
+  Library.notePlay(2, 60)
+  Library.forget(2)
+  assert.deepEqual([Library.songs.map(s => s.id), Library.hiddenSongs(), Library.byId(2)], [['1'], [], undefined])
+  assert.deepEqual([list.songs, Library.isFavourite(2), Library.getMix(2), Library.stats(0).plays], [['1'], false, null, 1])
+  globalThis.Host.rows = rows.slice(0, 1)
+  await Library.scan(true)
+  assert.deepEqual(Library.songs.map(s => s.id), ['1'])
+})
+
 // ---------------------------------------------------------------- storage
 
 test('corrupt and hostile stored data', async () => {

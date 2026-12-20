@@ -175,6 +175,36 @@ const steps = {
     roomtoneBack()
     await until(() => view === 'library' && rows('#libList') === 3, 'three rows again')
   },
+  async remove() {
+    const rows = () => document.querySelectorAll('#libList .item[data-id]').length
+    const real = {canDelete: Host.canDelete, deleteSong: Host.deleteSong}
+    let answer = 'cancelled'
+    Host.canDelete = () => true
+    Host.deleteSong = async () => answer
+    const remove = async title => {
+      tap('#libList', 'Options for ' + title); tap('#sheet', 'Delete from phone')
+      await until(() => sheet.open && sheet.textContent.includes('for good'), 'the question')
+      tap('#sheet', 'Delete')
+    }
+    const extra = name => Library.addFiles([song(name, 3, 1)])
+    const [one] = await extra('Spare one'), [two] = await extra('Spare two')
+    await until(() => rows() === 5, 'five rows')
+    playSongs([one, two])
+    await until(() => track.song === one && Engine.state.playing, 'the spare song')
+    await remove('Spare one')
+    await new Promise(r => setTimeout(r, 100))
+    if (!Library.byId(one.id) || track.song !== one) throw Error('A refused question deleted the song')
+    answer = 'done'
+    await remove('Spare one')
+    await until(() => rows() === 4 && track.song === two, 'the next song to take over')
+    if (queue.length !== 1) throw Error('The deleted song is still in the queue')
+    await remove('Spare two')
+    await until(() => rows() === 3 && !track.song && $('mini').hidden && !Engine.state.playing, 'an empty player')
+    Object.assign(Host, real)
+    playSongs(Library.songs)
+    await until(() => Engine.state.playing, 'playback after a delete')
+    Engine.pause()
+  },
   async overflow() {
     const wide = []
     for (const name of ['library', 'spaces', 'ambience', 'stats', 'player']) {
@@ -195,7 +225,7 @@ const scenes = [
   ['space-cathedral', `closeSheet();set({space:'cathedral'});spacesView();go('spaces')`], ['space-next-door', `set({space:'next-door'});spacesView()`],
   ['space-canyon', `set({space:'canyon-rim'});spacesView()`], ['space-closet', `set({space:'walk-in-closet'});spacesView()`],
   ['space-list', `$('spaces').firstElementChild.scrollTop=820`], ['ambience', `go('ambience')`], ['stats', `go('stats')`], ['playlists', `libTab='Playlists';go('library');libraryView()`],
-  ['song-menu', `songSheet(Library.songs[0])`], ['hidden', `closeSheet();Library.setHidden(Library.songs[0].id,true);openDetail({kind:'hidden',key:'hidden'})`]
+  ['song-menu', `Host.canDelete=()=>true;songSheet(Library.songs[0])`], ['delete', `closeSheet();deleteSong(Library.songs[0])`], ['hidden', `closeSheet();Library.setHidden(Library.songs[0].id,true);openDetail({kind:'hidden',key:'hidden'})`]
 ]
 
 // ---------- Harness ----------
