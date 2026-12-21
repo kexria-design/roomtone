@@ -35,6 +35,14 @@ window.roomtoneBack = () => {
   return true
 }
 $('detailBack').onclick = roomtoneBack
+// The search buttons, and / on a keyboard, jump to the library's search box from any screen.
+function openSearch() {
+  stack.length = 0
+  go('library')
+  $('q').focus()
+  $('q').select()
+}
+for (const b of document.querySelectorAll('.find')) b.onclick = openSearch
 
 // Missing tags arrive as "Unknown artist" and the like. They are noise beside a title.
 const tagged = text => /^unknown (artist|album)$/i.test(text || '') ? '' : text || ''
@@ -433,6 +441,11 @@ function showDetail(page) {
 }
 let searchTimer
 $('q').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { $('libList').scrollTop = 0; libraryView() }, 90) }
+$('q').onkeydown = e => {
+  if (e.key !== 'Escape') return
+  e.preventDefault()
+  if ($('q').value) { $('q').value = ''; $('q').oninput() } else $('q').blur()
+}
 
 Library.on('storage', () => toast('Storage is full, so changes may not be kept'))
 let changeQueued = false
@@ -593,7 +606,7 @@ addEventListener('keydown', e => {
   if (sheet.open || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName) || e.target.getAttribute?.('role') === 'slider') return
   const key = e.key.toLowerCase()
   if (key === ' ' && e.target.tagName === 'BUTTON') return
-  const act = {' ': toggle, a: markA, b: markB, m: addMarker, arrowleft: () => seek(position() - 5), arrowright: () => seek(position() + 5)}[key]
+  const act = {' ': toggle, a: markA, b: markB, m: addMarker, '/': openSearch, arrowleft: () => seek(position() - 5), arrowright: () => seek(position() + 5)}[key]
   if (act) { e.preventDefault(); act() }
 })
 addEventListener('dragover', e => e.preventDefault())

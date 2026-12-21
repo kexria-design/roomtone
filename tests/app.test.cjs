@@ -58,6 +58,25 @@ const steps = {
     $('q').dispatchEvent(new Event('input'))
     await until(() => document.querySelectorAll('#libList .item[data-id]').length === 3, 'search cleared')
   },
+  async find() {
+    const rows = () => document.querySelectorAll('#libList .item[data-id]').length
+    go('player')
+    tap('#player', 'Search songs')
+    if (view !== 'library' || document.activeElement !== $('q')) throw Error('The player search button did not open the search box')
+    openDetail({kind: 'smart', key: 'never-played'})
+    tap('#detail', 'Search songs')
+    if (view !== 'library' || stack.length || document.activeElement !== $('q')) throw Error('The collection search button did not open the search box')
+    $('q').value = 'tram'
+    $('q').dispatchEvent(new Event('input'))
+    await until(() => rows() === 1, 'a search from the button')
+    $('q').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))
+    await until(() => !$('q').value && rows() === 3, 'Escape to clear the search')
+    $('q').blur()
+    go('stats')
+    dispatchEvent(new KeyboardEvent('keydown', {key: '/'}))
+    if (view !== 'library' || document.activeElement !== $('q')) throw Error('/ did not open the search box')
+    $('q').blur()
+  },
   async play() {
     ;[...document.querySelectorAll('#libList .item')].find(r => r.textContent.includes('Harbour')).querySelector('button').click()
     go('player')

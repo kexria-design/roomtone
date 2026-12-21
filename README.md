@@ -20,7 +20,7 @@ Needs Android 9 or newer with an up-to-date Android System WebView. New versions
 - **Live:** hold pads for rolls, reverse, brake and echo out, a filter sweep, and recording of the whole performance.
 - **Spaces:** hear a song in a cathedral, a car, the club next door or across a lake. Each one is calculated from the size, materials and distances of the place, and drawn to scale.
 - **Ambience:** layer club crowds, cheering, rain, vinyl crackle or your own recordings under any song, or play them alone.
-- **Library:** songs, albums, artists, playlists, search, queue, favourites, synced lyrics stored in your files, listening stats, hiding and deleting songs, sleep timer, backup, M3U import and export.
+- **Library:** songs, albums, artists, playlists, search from any screen, queue, favourites, synced lyrics stored in your files, listening stats, hiding and deleting songs, sleep timer, backup, M3U import and export.
 
 Songs longer than about 12 minutes play with every sound setting but cannot be cut or exported.
 
@@ -30,7 +30,7 @@ YouTube Music and other streaming apps cannot be connected: they do not give oth
 
 Open `app/index.html` in Chrome and add files with the plus button. Files have to be added again after closing the page; playlists and settings stay.
 
-Keys: space plays, arrows jump 5 seconds, A and B set the loop, M adds a marker.
+Keys: space plays, arrows jump 5 seconds, A and B set the loop, M adds a marker, / searches your songs.
 
 ## Build
 
